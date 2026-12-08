@@ -44,3 +44,12 @@ backend/data/
 
 # Local routing engine: MOTIS binary, street map, timetables (make routing)
 routing/
+
+# Coding agent / AI tool config
+.agent/
+.agents/
+.claude/
+.cursor/
+.gemini/
+.impeccable/
+.opencode/
