@@ -74,27 +74,27 @@ unavailable during the demo, the same client works against a self-hosted MOTIS
 
 | Feature | Where | Status |
 |---------|-------|--------|
-| Routes between events | `service/routing_service.go` | Live. Planned as *arrive by (event start − buffer)*, so the route's departure time **is** the time to leave. A day starts and ends at home (or at the place chosen for that date): one more commute to the first event, and one back from the last, leaving when it ends. Home is a place, not an event. Fetched itineraries and the option the user picked are saved in the database, so a planned day reopens without calling the provider (refreshed every 15 min for trips in the next 24 h, daily beyond that, never for past trips); if the provider is down the saved itinerary is used before the mock. |
+| Routes between events | `service/routing.go` | Live. Planned as *arrive by (event start − buffer)*, so the route's departure time **is** the time to leave. A day starts and ends at home (or at the place chosen for that date): one more commute to the first event, and one back from the last, leaving when it ends. Home is a place, not an event. Fetched itineraries and the option the user picked are saved in the database, so a planned day reopens without calling the provider (refreshed every 15 min for trips in the next 24 h, daily beyond that, never for past trips); if the provider is down the saved itinerary is used before the mock. |
 | Time-to-leave | `frontend/src/hooks/useLeaveNotifications.ts` | The app schedules **local** notifications (10 min before, and at leave time) with `expo-notifications`. No push server. Not available in a browser. |
 | Map tab | `frontend/src/screens/MapScreen.tsx`, `components/TripMap.tsx` | Leaflet in a web view. The open trip is drawn section by section from the API's geometry (walking as dots, vehicles in their line's colour with the line number), with the user's live position (`hooks/useLiveLocation.ts`, expo-location) and the steps listed under the map. OpenStreetMap public tiles: fine for a prototype, not for a released app (see below). |
 | Current trip on the Day tab | `frontend/src/screens/DayViewScreen.tsx` | The trip under way or next to leave is opened, marked with a pointer and scrolled to; the others are closed to one line. |
 | Hold a widget for options | `frontend/src/components/WidgetOptions.tsx` | Holding an event (or the home marker) on the Day tab lifts it out of a blurred screen with its options: optimise the trip from it for nature, steps or CO2 saved (`SetCommuteGoal`), or "Finished early", which finds a café, restaurant or park nearby (`places/nearby.go`, 6,400 OpenStreetMap places with cuisine tags, no prices) or any searched address, and adds it to the day as a stop (`AddStop`). The most picked places are offered first. |
-| Green routes per trip | `routing_service.go` `SetCommuteGreen`, `PUT /api/routes/green` | "Optimize for Nature" in a widget's options turns green routes on or off for the trip leaving it. Turning it on first previews the greener route (`PreviewCommuteGreen`, `POST /api/routes/green/preview`) and shows what changes, including the steps it adds, before applying. The Settings switch is the default for every trip. |
+| Green routes per trip | `routing.go` `SetCommuteGreen`, `PUT /api/routes/green` | "Optimize for Nature" in a widget's options turns green routes on or off for the trip leaving it. Turning it on first previews the greener route (`PreviewCommuteGreen`, `POST /api/routes/green/preview`) and shows what changes, including the steps it adds, before applying. The Settings switch is the default for every trip. |
 | Mode preferences | `domain/ranking.go` `PriorWeights` | Live. Preferred modes get a bonus, avoided modes a strong penalty. |
-| CO2 saved | `routing_service.go` `enrich`, `domain/eco.go` | Live, per-leg distance × per-mode factor vs. a car. Factors are rough estimates. |
-| Accessibility | `enrich` + `transit/accessibility.go` | Vehicle accessibility from the API. Station list generated from the official STM feed (`scripts/fetch_station_access.py`): 25 of 68 stations step-free. Static: not live elevator outages. |
+| CO2 saved | `routing_rank.go` `enrich`, `domain/eco.go` | Live, per-leg distance × per-mode factor vs. a car. Factors are rough estimates. |
+| Accessibility | `enrich` + `transit/accessibility.go` | Vehicle accessibility from the API. Station list generated from the official STM feed (`scripts/data/fetch_station_access.py`): 25 of 68 stations step-free. Static: not live elevator outages. |
 | Nature score | `places/green_spaces.go` | Live. Share of each walking leg inside/next to one of ~2,100 OpenStreetMap parks. |
-| Park walk ("touch grass") | `routing_service.go` `parkWalk` | Live. For trips of 2.5 km or less, with green routes on and dry weather, a walk routed through the largest park near the way is added as a candidate. |
+| Park walk ("touch grass") | `routing_plan.go` `parkWalk` | Live. For trips of 2.5 km or less, with green routes on and dry weather, a walk routed through the largest park near the way is added as a candidate. |
 | Weather | `adapter/weather/openmeteo.go` | Live (Open-Meteo, no key, non-commercial terms). Rain, snow or below −10 °C turns off park walks and limits suggestions to indoor places. |
 | Third-place suggestions | `places/third_places.go` | 5 hand-picked places + ~1,500 cafés, libraries and community centres from OpenStreetMap. Suggested when free time before leaving covers the detour. Detour time is a straight-line estimate. |
 | Live delays | `transit/motis.go` | Each leg carries `real_time` and `delay_minutes` when the feed provides them. Provider responses are cached 15 minutes, so this is not second-by-second. |
 | .ics import | `adapter/calendar/ics_parser.go`, Settings screen | Live, from the Calendar card in Settings. Importing the same file again updates the events it brought in. Locations geocoded. Recurring events (DAILY/WEEKLY/MONTHLY/YEARLY with INTERVAL, COUNT, UNTIL, BYDAY) expanded; EXDATE is not handled. |
 | Google Calendar | `adapter/calendar/google_calendar.go` | Real client for Calendar API v3 (fetch, create, update, delete) using an access token from the app's Google sign-in. **Tested only against a fake server**: needs OAuth client IDs in `frontend/.env` to use for real. Without them the sync button is not shown. |
-| Event editing | `service/calendar_service.go` | Add, edit, delete, from the Day tab. There is no calendar view; `GET /calendar/events?from=&to=` remains for listing a range. |
-| Step counts | `frontend/src/hooks/usePhoneSteps.ts`, `service/health_service.go` | Phone pedometer is real (exact on iOS; Android counts only while the app is open). |
-| Weekly totals, streak | `service/health_service.go` `GetWeekStats` | From the day's planned routes (not measured), plus measured phone steps. |
+| Event editing | `service/calendar.go` | Add, edit, delete, from the Day tab. There is no calendar view; `GET /calendar/events?from=&to=` remains for listing a range. |
+| Step counts | `frontend/src/hooks/usePhoneSteps.ts`, `service/health.go` | Phone pedometer is real (exact on iOS; Android counts only while the app is open). |
+| Weekly totals, streak | `service/health.go` `GetWeekStats` | From the day's planned routes (not measured), plus measured phone steps. |
 | "Why this route" | `GET /api/ml/weights`, Settings screen | Shows what the ranking agent has learned; can be reset. |
-| Saved places | `service/place_service.go` | Collections with create, rename, delete; places with add (geocoded), move, delete; usable as an event location or as home. |
+| Saved places | `service/places.go` | Collections with create, rename, delete; places with add (geocoded), move, delete; usable as an event location or as home. |
 | Storage | `adapter/repository/sqlite.go` | One SQLite database, `backend/data/app.db` (`DATA_PATH`), via the pure-Go `modernc.org/sqlite` driver: events, collections, preferences, day stats, per-day start/end places, planned routes and route choices. Starts empty (no seed data). Single user. |
 
 Not built: user accounts (one hardcoded user), smartwatch integrations.
@@ -114,7 +114,7 @@ The public Transitous server has timetables for STM, exo, RTL and the REM but
 **not for the STL (Laval)**. Any trip to, from or through Laval is therefore
 planned on the few exo lines that cross it, which is slow and often absurd.
 
-`make routing` (`scripts/setup_routing.sh`) builds a MOTIS server of our own in
+`make routing` (`scripts/routing/setup_routing.sh`) builds a MOTIS server of our own in
 `routing/` from the agencies' published GTFS files, STL included, plus an
 OpenStreetMap extract for walking and address search. `make dev` starts it on
 port 8082 when it has been built and points the backend at it

@@ -8,7 +8,7 @@ import (
 )
 
 // Bundled OpenStreetMap parks / gardens / nature reserves for greater Montreal,
-// as bounding boxes. Regenerate with scripts/fetch_green_spaces.py.
+// as bounding boxes. Regenerate with scripts/data/fetch_green_spaces.py.
 // Data (c) OpenStreetMap contributors, ODbL.
 //
 //go:embed data/green_spaces.json

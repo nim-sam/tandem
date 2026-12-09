@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the list of step-free STM metro stations from the official STM GTFS feed.
 
-Usage: python3 scripts/fetch_station_access.py
+Usage: python3 scripts/data/fetch_station_access.py
 Output: backend/internal/adapter/transit/data/accessible_stations.json
 
 A station is listed when stops.txt has location_type=1 and wheelchair_boarding=1.
@@ -15,7 +15,7 @@ import urllib.request
 import zipfile
 
 URL = "https://www.stm.info/sites/default/files/gtfs/gtfs_stm.zip"
-OUT = pathlib.Path(__file__).resolve().parent.parent / "backend/internal/adapter/transit/data/accessible_stations.json"
+OUT = pathlib.Path(__file__).resolve().parents[2] / "backend/internal/adapter/transit/data/accessible_stations.json"
 
 
 def main() -> None:

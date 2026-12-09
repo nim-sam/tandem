@@ -2,7 +2,7 @@
 """Writes the app's icon, splash and favicon images to frontend/assets.
 
 Run from the project root:
-    python3 scripts/make_icons.py
+    python3 scripts/branding/make_icons.py
 """
 import os
 import sys
@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from logo import BAR_ON_BLUE, BAR_ON_LIGHT, mark  # noqa: E402
 
-ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "assets")
+ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "frontend", "assets")
 PRIMARY, MEDIUM, SOFT, PALE, WHITE = (35, 79, 145), (82, 121, 184), (169, 189, 224), (223, 232, 247), (255, 255, 255)
 
 

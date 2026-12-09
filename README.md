@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="mockups/banner-readme.png" alt="Your calendar and public transit, planned together. Tandem plans the trip between every event in your day, tells you when to leave, and finds time for a greener walk. Shown beside a spread of the app's screens." width="100%">
+  <img src="docs/images/banner-readme.png" alt="Your calendar and public transit, planned together. Tandem plans the trip between every event in your day, tells you when to leave, and finds time for a greener walk. Shown beside a spread of the app's screens." width="100%">
 </p>
 
 <p align="center">A day planner for greater Montreal that joins your calendar with public transit.</p>
@@ -43,7 +43,7 @@ Tandem starts from the calendar instead. It already knows where you have to be a
 
 <p align="center">
   <a href="https://youtu.be/6lUN8n4KTeg">
-    <img src="mockups/thumbnail.jpg" alt="Watch the Tandem intro video on YouTube: Your calendar knows the way." width="720">
+    <img src="docs/images/thumbnail.jpg" alt="Watch the Tandem intro video on YouTube: Your calendar knows the way." width="720">
   </a>
 </p>
 
@@ -82,11 +82,11 @@ Hold an event (or the home marker) and it lifts out of a blurred screen with wha
 - **Light and dark themes.**
 
 <p align="center">
-  <img src="mockups/light/01-day.png" alt="Day tab: the day's three figures, then the trip from home to the first event unfolded, with a walk through a park marked by a pine tree" width="250">
+  <img src="docs/images/screenshots/light/01-day.png" alt="Day tab: the day's three figures, then the trip from home to the first event unfolded, with a walk through a park marked by a pine tree" width="250">
   &nbsp;&nbsp;
-  <img src="mockups/light/03-options.png" alt="Holding an event: it stays sharp over a blurred screen, with Optimize for Nature, Finished Early, Optimize for Steps and Optimize for CO₂ Saved listed under it" width="250">
+  <img src="docs/images/screenshots/light/03-options.png" alt="Holding an event: it stays sharp over a blurred screen, with Optimize for Nature, Finished Early, Optimize for Steps and Optimize for CO₂ Saved listed under it" width="250">
   &nbsp;&nbsp;
-  <img src="mockups/light/06-map.png" alt="Map tab: the trip drawn in sections with line numbers, a pin at the destination and a strip of its stretches underneath" width="250">
+  <img src="docs/images/screenshots/light/06-map.png" alt="Map tab: the trip drawn in sections with line numbers, a pin at the destination and a strip of its stretches underneath" width="250">
 </p>
 
 <p align="center"><sub>The day &nbsp;·&nbsp; Hold an event for options &nbsp;·&nbsp; The trip on the map</sub></p>
@@ -213,21 +213,34 @@ All settings are optional environment variables.
 
 ```
 ├── backend/                     # Go REST API (:8080)
-│   ├── cmd/api/                 # entry point
-│   ├── internal/domain/         # entities: events, routes, preferences, ranking weights
-│   ├── internal/service/        # routing, calendar, places, health, ranking
-│   ├── internal/adapter/        # transit engine, .ics and Google Calendar, parks, weather, SQLite
-│   └── internal/transport/http/ # handlers
+│   ├── cmd/api/                 # entry point: wires adapters, services and HTTP
+│   └── internal/
+│       ├── config/              # environment variables
+│       ├── domain/              # entities: events, routes, preferences, ranking weights
+│       ├── service/             # business logic: routing, calendar, places, health, ranking
+│       ├── adapter/             # transit engine, .ics and Google Calendar, parks, weather, SQLite
+│       └── transport/http/      # HTTP server and handlers
 ├── frontend/                    # React Native app (Expo): Android, iOS, web
 │   └── src/
+│       ├── api/                 # backend client
 │       ├── screens/             # Day, Map, Places, Activity, Settings
 │       ├── components/          # CommuteCard, TripMap, dialogs
+│       ├── hooks/               # location, steps, leave reminders
+│       ├── navigation/          # tab bar
 │       ├── store/               # app state
-│       └── theme/               # colours and type
+│       ├── theme/               # colours and type
+│       ├── types/               # shared types
+│       └── utils/               # formatting, motion
 ├── ml-agent/                    # route-ranking agent (FastAPI, :8000)
-├── scripts/                     # routing engine setup, bundled-data refresh, icon, pattern and banner generators
+│   ├── agent/                   # api.py (HTTP), ranker.py (model)
+│   └── tests/
+├── scripts/
+│   ├── routing/                 # local routing engine setup (make routing)
+│   ├── data/                    # bundled-data refresh (make data)
+│   └── branding/                # icon, pattern, banner and thumbnail generators
 ├── docs/                        # architecture, API, UI concept
-├── mockups/                     # screenshots, light and dark
+│   └── images/                  # README images; screenshots/ in light and dark
+├── .github/workflows/           # CI: make test
 └── Makefile
 ```
 

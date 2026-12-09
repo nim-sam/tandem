@@ -6,13 +6,13 @@ It is one square tile that repeats without a seam: three lines of a route map
 with their stations, in a single colour at a few percent opacity.
 
 Run from the project root:
-    python3 scripts/make_pattern.py
+    python3 scripts/branding/make_pattern.py
 """
 import os
 
 from PIL import Image, ImageDraw
 
-ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "assets")
+ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "frontend", "assets")
 TILE, SS = 360, 4  # tile size in points; drawn oversized for smooth edges
 SCALE = 2  # saved at 2x so it stays crisp on phone screens
 

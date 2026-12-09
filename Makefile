@@ -26,7 +26,7 @@ help:
 # Local routing engine. The public Transitous server has no STL (Laval)
 # timetable; this builds our own MOTIS with every agency of the region.
 routing:
-	./scripts/setup_routing.sh
+	./scripts/routing/setup_routing.sh
 
 setup:
 	@echo "Setting up backend..."
@@ -51,7 +51,7 @@ dev: ml-agent/.venv frontend/node_modules
 		rm -f $(LOGS)/*.pid; \
 	}; \
 	trap cleanup EXIT; trap 'exit 130' INT TERM; \
-	(cd ml-agent && exec .venv/bin/python server.py) > $(LOGS)/ml-agent.log 2>&1 & ML_PID=$$!; \
+	(cd ml-agent && exec .venv/bin/python -m agent.api) > $(LOGS)/ml-agent.log 2>&1 & ML_PID=$$!; \
 	MOTIS_PID=""; \
 	if [ -f routing/.built ]; then \
 		(cd routing && exec ./motis server) > $(LOGS)/motis.log 2>&1 & MOTIS_PID=$$!; echo $$MOTIS_PID > $(LOGS)/motis.pid; \
@@ -127,7 +127,7 @@ dev-frontend:
 	cd frontend && npx expo start
 
 dev-ml:
-	cd ml-agent && .venv/bin/python server.py
+	cd ml-agent && .venv/bin/python -m agent.api
 
 docker-up:
 	docker compose up --build
@@ -139,9 +139,9 @@ test:
 
 # Refresh the datasets compiled into the backend. Rebuild the backend afterwards.
 data:
-	python3 scripts/fetch_green_spaces.py
-	python3 scripts/fetch_third_places.py
-	python3 scripts/fetch_station_access.py
+	python3 scripts/data/fetch_green_spaces.py
+	python3 scripts/data/fetch_third_places.py
+	python3 scripts/data/fetch_station_access.py
 
 # Everything the app saves lives in one SQLite database, backend/data/app.db.
 reset-data:

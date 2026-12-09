@@ -8,7 +8,7 @@ import (
 )
 
 // Step-free STM metro stations, generated from the official STM GTFS feed by
-// scripts/fetch_station_access.py.
+// scripts/data/fetch_station_access.py.
 //
 //go:embed data/accessible_stations.json
 var accessibleStationsJSON []byte

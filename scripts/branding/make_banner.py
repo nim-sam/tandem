@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds mockups/banner.png (and banner-readme.png, the same without the logo): the logo, name and a line about the app on the
+"""Builds docs/images/banner.png (and banner-readme.png, the same without the logo): the logo, name and a line about the app on the
 left, and the screenshots tiled on a diagonal in the right-hand corner.
 
-Run from the project root after the mockups are captured:
-    python3 scripts/make_banner.py
+Run from the project root after the screenshots are captured:
+    python3 scripts/branding/make_banner.py
 """
 import glob
 import os
@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from logo import BAR_ON_LIGHT, mark  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W, H = 2560, 1040  # drawn at twice the size GitHub shows it
 DEEP, PRIMARY, MEDIUM, SOFT, WHITE = (22, 56, 102), (35, 79, 145), (82, 121, 184), (169, 189, 224), (255, 255, 255)
 
@@ -55,7 +55,7 @@ def tiles():
     radius = round(120 * TILE_W / 1242)
     for c, column in enumerate(COLUMNS):
         for r, name in enumerate(column):
-            shot = Image.open(os.path.join(ROOT, "mockups", name + ".png")).convert("RGBA").resize((TILE_W, tile_h), Image.LANCZOS)
+            shot = Image.open(os.path.join(ROOT, "docs", "images", "screenshots", name + ".png")).convert("RGBA").resize((TILE_W, tile_h), Image.LANCZOS)
             x = pad + c * (TILE_W + GAP)
             y = pad + STAGGER[c] + r * (tile_h + GAP)
             ImageDraw.Draw(shadow).rounded_rectangle((x, y + 18, x + TILE_W, y + tile_h + 18), radius=radius, fill=(6, 18, 40, 150))
@@ -102,7 +102,7 @@ def main():
     # banner.png stands alone (slides, social cards). banner-readme.png leaves the
     # logo and name out, because the README shows them right above it.
     for name, lockup in (("banner.png", True), ("banner-readme.png", False)):
-        out = os.path.join(ROOT, "mockups", name)
+        out = os.path.join(ROOT, "docs", "images", name)
         build(lockup).save(out, optimize=True)
         print(out)
 

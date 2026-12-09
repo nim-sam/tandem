@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the bundled Montreal green-space dataset from OpenStreetMap.
 
-Usage: python3 scripts/fetch_green_spaces.py
+Usage: python3 scripts/data/fetch_green_spaces.py
 Output: backend/internal/adapter/places/data/green_spaces.json
         rows of [name, min_lat, min_lon, max_lat, max_lon] (bounding boxes)
 
@@ -19,7 +19,7 @@ QUERY = f"""[out:json][timeout:60];
 (way["leisure"~"^(park|nature_reserve|garden)$"]["name"]({BBOX});
  relation["leisure"~"^(park|nature_reserve)$"]["name"]({BBOX}););
 out tags bb;"""
-OUT = pathlib.Path(__file__).resolve().parent.parent / "backend/internal/adapter/places/data/green_spaces.json"
+OUT = pathlib.Path(__file__).resolve().parents[2] / "backend/internal/adapter/places/data/green_spaces.json"
 
 
 def main() -> None:

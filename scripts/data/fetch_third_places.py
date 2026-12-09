@@ -2,7 +2,7 @@
 """Regenerate the bundled places dataset (libraries, cafes, community centres,
 restaurants and fast-food places) for greater Montreal from OpenStreetMap.
 
-Usage: python3 scripts/fetch_third_places.py
+Usage: python3 scripts/data/fetch_third_places.py
 Output: backend/internal/adapter/places/data/third_places.json
         rows of [name, type, lat, lon, has_wifi, outdoor_seating, cuisine, vegetarian]
         cuisine is OpenStreetMap's tag ("pizza", "sushi;japanese", "" when unknown).
@@ -29,7 +29,7 @@ MIRRORS = [
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
 ]
-OUT = pathlib.Path(__file__).resolve().parent.parent / "backend/internal/adapter/places/data/third_places.json"
+OUT = pathlib.Path(__file__).resolve().parents[2] / "backend/internal/adapter/places/data/third_places.json"
 
 
 def main() -> None:

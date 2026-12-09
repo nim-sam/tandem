@@ -11,7 +11,7 @@
 set -euo pipefail
 
 MOTIS_VERSION="v2.11.4"
-DIR="$(cd "$(dirname "$0")/.." && pwd)/routing"
+DIR="$(cd "$(dirname "$0")/../.." && pwd)/routing"
 PORT="${MOTIS_PORT:-8082}"
 mkdir -p "$DIR/feeds"
 cd "$DIR"
@@ -75,7 +75,7 @@ while IFS='|' read -r tag url; do
 done <<< "$FEEDS"
 grep -q "^    stl:" <<< "$DATASETS" || { echo "The STL timetable is missing; not building." >&2; exit 1; }
 
-HELPER="$(dirname "$DIR")/scripts/gtfs_feed.py"
+HELPER="$(dirname "$DIR")/scripts/routing/gtfs_feed.py"
 
 # The RTL's "latest feed" is next season's timetable for weeks before it
 # starts, and then has no trips today. Load the one in force alongside it.
@@ -100,7 +100,7 @@ for f in feeds/*.zip; do
 done
 
 cat > config.yml <<YAML
-# Written by scripts/setup_routing.sh; edits are overwritten.
+# Written by scripts/routing/setup_routing.sh; edits are overwritten.
 server:
   host: 127.0.0.1
   port: $PORT
@@ -126,5 +126,5 @@ if [ -n "$INACTIVE" ]; then
 fi
 if [ -n "$SKIPPED" ]; then
   echo "WARNING: left out, so their lines are not routed:$SKIPPED" >&2
-  echo "Check the links in scripts/setup_routing.sh." >&2
+  echo "Check the links in scripts/routing/setup_routing.sh." >&2
 fi

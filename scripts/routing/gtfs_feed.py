@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Helpers for scripts/setup_routing.sh.
+"""Helpers for scripts/routing/setup_routing.sh.
 
   gtfs_feed.py active <feed.zip>      exit 0 if the timetable runs within the next 7 days
   gtfs_feed.py range <feed.zip>       print "YYYYMMDD..YYYYMMDD", the dates the timetable covers

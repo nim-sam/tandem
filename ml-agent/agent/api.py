@@ -1,5 +1,5 @@
 """
-HTTP API for the route-ranking agent. See agent/ranker.py for the model.
+HTTP API for the route-ranking agent. See ranker.py for the model.
 
 The Go backend is the only client. It keeps working (settings-only ranking)
 when this service is not running.
@@ -73,4 +73,4 @@ def reset(user_id: str):
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("server:app", host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
+    uvicorn.run("agent.api:app", host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
