@@ -10,6 +10,9 @@ AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => {
   reduceMotion = value;
 });
 
+// True when the system "remove animations" setting is on.
+export const motionReduced = () => reduceMotion;
+
 // Call right before a state change that opens, closes or re-lays content:
 // the layout change then eases over 200 ms. Instant when the system
 // "remove animations" setting is on, and in a browser (no layout animation there).

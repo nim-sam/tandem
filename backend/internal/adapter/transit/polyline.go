@@ -89,12 +89,15 @@ func EncodePolyline(pts []Point, precision int) string {
 // A transit leg's shape is the line's route shape cut at the points nearest
 // its two stops. Where the shape runs past a platform and turns back (REM
 // stations, metro terminals, bus loops), the cut keeps that spur, and the line
-// on the map overshoots the stop and doubles back to it. TrimStopSpurs cuts
-// the shape where it first reaches the alighting stop, and where it last
-// leaves the boarding stop, looking only at the ends of the leg.
+// on the map overshoots the stop and doubles back to it. In tunnels the shape
+// has few points, so a spur can be one straight segment out and one back,
+// over a kilometre each (the REM at Édouard-Montpetit). TrimStopSpurs cuts the
+// shape where it first reaches the alighting stop, and where it last leaves
+// the boarding stop, when what lies beyond is such an out-and-back.
 const (
-	spurWindowMeters = 300 // how far from each end a spur is looked for
-	spurReachMeters  = 20  // how close the line must pass to count as reaching the stop
+	spurWindowMeters = 3000 // how far from each end a spur is looked for
+	spurReachMeters  = 20   // how close the line must pass to count as reaching the stop
+	spurTrackMeters  = 60   // how far apart the way out and the way back may run (two tracks)
 )
 
 func TrimStopSpurs(pts []Point, from, to Point) []Point {
@@ -115,9 +118,11 @@ func TrimStopSpurs(pts []Point, from, to Point) []Point {
 }
 
 // trimTail ends pts at the first point, within the last spurWindowMeters of
-// the path, where it comes within spurReachMeters of stop.
+// the path, where it comes within spurReachMeters of stop and from which the
+// rest of the path goes out and comes back the same way.
 func trimTail(pts []Point, stop Point) []Point {
-	// The segment the window starts in.
+	// The segment the window starts in (whole segments: in a tunnel one
+	// segment can be longer than the window).
 	start, run := len(pts)-1, 0.0
 	for start > 0 && run < spurWindowMeters {
 		run += HaversineMeters(pts[start-1].Lat, pts[start-1].Lon, pts[start].Lat, pts[start].Lon)
@@ -131,6 +136,10 @@ func trimTail(pts []Point, stop Point) []Point {
 		if i == len(pts)-2 {
 			return pts // reached only on the last segment: no spur
 		}
+		rest := append([]Point{q}, pts[i+1:]...)
+		if !outAndBack(rest) {
+			continue // a real loop that passes the stop on its way: kept
+		}
 		// Up to the passing point, then onto the stop itself (at most
 		// spurReachMeters away), so the line still ends at its marker.
 		out := append(append([]Point(nil), pts[:i+1]...), q)
@@ -140,6 +149,51 @@ func trimTail(pts []Point, stop Point) []Point {
 		return out
 	}
 	return pts
+}
+
+// outAndBack reports whether a path goes out to its farthest point and comes
+// back along the way it went, within spurTrackMeters (in either direction).
+func outAndBack(path []Point) bool {
+	far, farD := 0, 0.0
+	for i, p := range path {
+		if d := HaversineMeters(p.Lat, p.Lon, path[0].Lat, path[0].Lon); d > farD {
+			far, farD = i, d
+		}
+	}
+	if farD <= spurTrackMeters {
+		return true // a short wiggle at the stop
+	}
+	out, back := path[:far+1], path[far:]
+	return within(back, out, spurTrackMeters) && within(out, back, spurTrackMeters)
+}
+
+// within reports whether every point of a, sampled every 25 m along it, is
+// within tol metres of the polyline b.
+func within(a, b []Point, tol float64) bool {
+	for i := 0; i < len(a); i++ {
+		samples := []Point{a[i]}
+		if i+1 < len(a) {
+			n := int(HaversineMeters(a[i].Lat, a[i].Lon, a[i+1].Lat, a[i+1].Lon) / 25)
+			for k := 1; k < n; k++ {
+				t := float64(k) / float64(n)
+				samples = append(samples, Point{a[i].Lat + t*(a[i+1].Lat-a[i].Lat), a[i].Lon + t*(a[i+1].Lon-a[i].Lon)})
+			}
+		}
+		for _, p := range samples {
+			best := math.Inf(1)
+			for j := 0; j+1 < len(b) && best > tol; j++ {
+				_, d := nearestOnSegment(b[j], b[j+1], p)
+				best = math.Min(best, d)
+			}
+			if len(b) == 1 {
+				best = HaversineMeters(p.Lat, p.Lon, b[0].Lat, b[0].Lon)
+			}
+			if best > tol {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // nearestOnSegment is the point of segment a-b nearest to p, and its distance

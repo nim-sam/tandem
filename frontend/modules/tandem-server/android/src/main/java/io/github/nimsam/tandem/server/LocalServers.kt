@@ -17,8 +17,8 @@ import org.tukaani.xz.XZInputStream
 /**
  * Runs the app's two servers on the phone, so it needs no outside service:
  *
- *  - MOTIS, the routing engine, on 127.0.0.1:8082, with Montreal's timetables,
- *    street network, geocoder and map tiles.
+ *  - MOTIS, the routing engine, on 127.0.0.1:8082, with the region's
+ *    timetables, street network and geocoder.
  *  - The Go backend on 127.0.0.1:8080, which the app's screens talk to.
  *
  * Both are command-line programs shipped in the APK as jniLibs
@@ -99,16 +99,17 @@ object LocalServers {
     val free = StatFs(ctx.filesDir.path).availableBytes
     if (needed > 0 && free < needed + 100_000_000L) {
       throw IOException(
-        "Not enough free space: the timetables and map need %.1f GB, the phone has %.1f GB free."
+        "Not enough free space: the timetables and street map need %.1f GB, the phone has %.1f GB free."
           .format(needed / 1e9, free / 1e9),
       )
     }
 
-    val asset = "routing/data.tar.xz"
-    val total = ctx.assets.openFd(asset).use { it.length }.toDouble()
+    // Progress is the share of the unpacked size written so far. (The
+    // archive's own length is not known: Android may store it compressed in
+    // the APK, and a compressed asset cannot be opened as a file descriptor.)
     val root = routing.canonicalPath + File.separator
-    val counted = Counting(ctx.assets.open(asset))
-    XZInputStream(counted.buffered(1 shl 16)).buffered(1 shl 16).use { xz ->
+    var written = 0L
+    XZInputStream(ctx.assets.open("routing/data.tar.xz").buffered(1 shl 16)).buffered(1 shl 16).use { xz ->
       untar(xz) { name, isDirectory, body ->
         val out = File(routing, name)
         if (!out.canonicalPath.startsWith(root)) throw IOException("bad entry $name")
@@ -116,9 +117,9 @@ object LocalServers {
           out.mkdirs()
         } else {
           out.parentFile?.mkdirs()
-          out.outputStream().use { body.copyTo(it, 1 shl 16) }
+          out.outputStream().use { written += body.copyTo(it, 1 shl 16) }
         }
-        progress = (counted.count / total).coerceAtMost(1.0)
+        if (needed > 0) progress = (written.toDouble() / needed).coerceAtMost(1.0)
       }
     }
     marker.writeText(version.joinToString("\n"))
@@ -174,13 +175,6 @@ object LocalServers {
       val scratch = ByteArray(1 shl 16)
       while (left > 0) if (read(scratch, 0, scratch.size) < 0) throw IOException("truncated archive")
     }
-  }
-
-  private class Counting(input: InputStream) : FilterInputStream(input) {
-    @Volatile var count = 0L
-    override fun read(): Int = super.read().also { if (it >= 0) count++ }
-    override fun read(b: ByteArray, off: Int, len: Int): Int =
-      super.read(b, off, len).also { if (it > 0) count += it }
   }
 
   // --- processes ------------------------------------------------------------

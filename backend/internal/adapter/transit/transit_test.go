@@ -160,10 +160,24 @@ func TestTrimStopSpursKeepsCleanLeg(t *testing.T) {
 	}
 }
 
-func TestTrimStopSpursIgnoresLoopsFarFromTheEnds(t *testing.T) {
-	// Passes the alighting stop's spot early on, 2 km before the end: not a spur.
-	pts := []Point{east(0), east(1000), east(3000), east(2000), east(1000)}
-	if got := TrimStopSpurs(pts, east(0), east(1000)); len(got) != len(pts) {
-		t.Fatalf("far loop trimmed: %v", got)
+// A point d metres east and n metres north of the origin.
+func at(e, n float64) Point { return Point{45.5 + n/110540, east(e).Lon} }
+
+func TestTrimStopSpursKeepsLoops(t *testing.T) {
+	// A bus that passes its alighting stop, goes round a 400 m block and
+	// comes back to it by other streets: a real loop, not a spur.
+	pts := []Point{at(0, 0), at(1000, 0), at(1400, 0), at(1400, 400), at(1000, 400), at(1000, 0)}
+	if got := TrimStopSpurs(pts, at(0, 0), at(1000, 0)); len(got) != len(pts) {
+		t.Fatalf("loop trimmed: %v", got)
+	}
+}
+
+func TestTrimStopSpursCutsLongTunnelSpur(t *testing.T) {
+	// The REM at Édouard-Montpetit: the shape passes the station, runs one
+	// straight 1.3 km segment on, and one straight back on the other track.
+	pts := []Point{at(-3000, 0), at(-1000, 0), at(0, 0), at(1300, 0), at(1300, 30), at(0, 30), at(0, 0)}
+	got := TrimStopSpurs(pts, at(-3000, 0), at(0, 0))
+	if n := PathMeters(got); n < 2990 || n > 3010 {
+		t.Fatalf("trimmed length %.0f m, want 3000 (%v)", n, got)
 	}
 }

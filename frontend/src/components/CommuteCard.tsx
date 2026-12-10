@@ -5,6 +5,7 @@ import { DAY_END, DAY_START, IntermodalNode, Route } from '../types';
 import { Font, Radius, cardShadow, inkOn, lineColor, useAppTheme, useTokens } from '../theme';
 import { formatCO2, formatDuration, formatTime } from '../utils/format';
 import { easeLayout } from '../utils/motion';
+import { Unfold } from './Unfold';
 
 const RAIL = 28; // width of the column the line runs down
 
@@ -130,10 +131,7 @@ const Segment: React.FC<{
           summary
         ) : (
           <TouchableRipple
-            onPress={() => {
-              easeLayout();
-              setOpen((v) => !v);
-            }}
+            onPress={() => setOpen((v) => !v)}
             style={styles.segmentTarget}
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
@@ -144,19 +142,22 @@ const Segment: React.FC<{
             {summary}
           </TouchableRipple>
         )}
-        {open &&
-          passed.map((stop, i) => (
-            <View key={`${stop.name}-${i}`} style={styles.passed}>
-              <View style={[styles.tick, { backgroundColor: color }]} />
-              <Text variant="bodySmall" style={{ flex: 1, color: tokens.muted }} numberOfLines={1}>
-                {stop.name}
-                {showCodes && stop.code ? `  ·  stop ${stop.code}` : ''}
-              </Text>
-              <Text variant="bodySmall" style={[styles.tabular, { color: tokens.muted }]}>
-                {formatTime(stop.time)}
-              </Text>
-            </View>
-          ))}
+        {passed.length > 0 && (
+          <Unfold open={open}>
+            {passed.map((stop, i) => (
+              <View key={`${stop.name}-${i}`} style={styles.passed}>
+                <View style={[styles.tick, { backgroundColor: color }]} />
+                <Text variant="bodySmall" style={{ flex: 1, color: tokens.muted }} numberOfLines={1}>
+                  {stop.name}
+                  {showCodes && stop.code ? `  ·  stop ${stop.code}` : ''}
+                </Text>
+                <Text variant="bodySmall" style={[styles.tabular, { color: tokens.muted }]}>
+                  {formatTime(stop.time)}
+                </Text>
+              </View>
+            ))}
+          </Unfold>
+        )}
         {!!footer && <View style={styles.joined}>{footer}</View>}
       </View>
     </View>
@@ -244,10 +245,7 @@ export const CommuteCard: React.FC<Props> = ({ route, onSelect, expanded, onTogg
   const timesBlock = (
     <>
       <TouchableRipple
-        onPress={() => {
-          easeLayout();
-          onToggle();
-        }}
+        onPress={onToggle}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         accessibilityLabel={`Leave at ${formatTime(route.departure_time)}. ${formatDuration(
@@ -294,17 +292,14 @@ export const CommuteCard: React.FC<Props> = ({ route, onSelect, expanded, onTogg
             textColor={tokens.accent}
             icon={open ? 'chevron-up' : 'chevron-down'}
             contentStyle={styles.target}
-            onPress={() => {
-              easeLayout();
-              setOpen((v) => !v);
-            }}
+            onPress={() => setOpen((v) => !v)}
             accessibilityLabel={open ? 'Hide route details' : 'Show route details, map and other options'}
           >
             {open ? 'Hide details' : alternatives.length ? `Details · ${alternatives.length} other options` : 'Details'}
           </Button>
         </View>
 
-        {open && (
+        <Unfold open={open}>
           <View style={[styles.details, { backgroundColor: tokens.card }, cardShadow(theme.dark)]}>
             <Text variant="bodyMedium">
               {route.reason}
@@ -396,126 +391,124 @@ export const CommuteCard: React.FC<Props> = ({ route, onSelect, expanded, onTogg
               </View>
             )}
           </View>
-        )}
+        </Unfold>
     </>
   );
 
   // Closed: only the lines taken and how long it takes. The times and the
   // stops appear when it is opened.
-  if (!expanded) {
-    const lines = route.nodes.filter((n) => n.mode !== 'walk');
-    return (
-      <View style={styles.commute}>
-        <Pass>
-          <TouchableRipple
-            onPress={() => {
-              easeLayout();
-              onToggle();
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: false }}
-            accessibilityLabel={`${lineSummary(route)}, ${formatDuration(route.total_duration_minutes)}. Show the route and its times.`}
-            style={styles.toggle}
-          >
-            <View style={styles.toggleRow}>
-              <View style={styles.closedPills}>
-                {lines.length === 0 ? (
-                  <WalkPill green={greenOn && (route.is_park_walk || route.nature_score >= 0.2)} />
-                ) : (
-                  lines.map((n, i) =>
-                    n.line_code ? (
-                      <LinePill key={i} node={n} />
-                    ) : (
-                      <Text key={i} variant="labelLarge" style={{ color: tokens.muted }}>
-                        {n.transit_line}
-                      </Text>
-                    )
-                  )
-                )}
-                <Text variant="bodySmall" style={[styles.tabular, { color: route.is_tight ? tokens.warn : tokens.muted }]}>
-                  {formatDuration(route.total_duration_minutes)}
-                  {route.is_tight ? ' · does not fit' : ''}
-                </Text>
-              </View>
-              <Icon source="chevron-down" size={20} color={tokens.muted} />
-            </View>
-          </TouchableRipple>
-        </Pass>
-      </View>
-    );
-  }
-
-  return (
+  const lines = route.nodes.filter((n) => n.mode !== 'walk');
+  const closedView = (
     <View style={styles.commute}>
-      {route.slack_minutes >= 10 && places.length > 0 && (
-        <Pass>
-          <View style={[styles.free, { backgroundColor: tokens.pale }]}>
-            <Icon source="clock-outline" size={14} color={tokens.onPale} />
-            <Text variant="bodySmall" style={{ color: tokens.onPale, flex: 1 }} numberOfLines={1}>
-              {formatDuration(route.slack_minutes)} free · {places[0].name}
-            </Text>
-            <Text variant="labelMedium" numberOfLines={1} style={[styles.tabular, { color: tokens.onPale, flexShrink: 0 }]}>
-              {places[0].detour_minutes > 1 ? `+${places[0].detour_minutes} min` : 'on your way'}
-            </Text>
+      <Pass>
+        <TouchableRipple
+          onPress={onToggle}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: false }}
+          accessibilityLabel={`${lineSummary(route)}, ${formatDuration(route.total_duration_minutes)}. Show the route and its times.`}
+          style={styles.toggle}
+        >
+          <View style={styles.toggleRow}>
+            <View style={styles.closedPills}>
+              {lines.length === 0 ? (
+                <WalkPill green={greenOn && (route.is_park_walk || route.nature_score >= 0.2)} />
+              ) : (
+                lines.map((n, i) =>
+                  n.line_code ? (
+                    <LinePill key={i} node={n} />
+                  ) : (
+                    <Text key={i} variant="labelLarge" style={{ color: tokens.muted }}>
+                      {n.transit_line}
+                    </Text>
+                  )
+                )
+              )}
+              <Text variant="bodySmall" style={[styles.tabular, { color: route.is_tight ? tokens.warn : tokens.muted }]}>
+                {formatDuration(route.total_duration_minutes)}
+                {route.is_tight ? ' · does not fit' : ''}
+              </Text>
+            </View>
+            <Icon source="chevron-down" size={20} color={tokens.muted} />
           </View>
-        </Pass>
-      )}
-
-      {!joinStart && <Pass>{timesBlock}</Pass>}
-
-      {/* A commute from an event starts at a node naming the place. From the
-          day's start there is none: its marker is that node. */}
-      {first && !fromStart && (
-        <Stop
-          name={first.station_or_stop_name || route.origin_location.name || 'Start'}
-          code={first.mode === 'bus' ? first.stop_code : undefined}
-          time={formatTime(route.departure_time)}
-        />
-      )}
-      {legs.map((leg, i) => (
-        <React.Fragment key={leg.id || i}>
-          {i > 0 && (
-            <Stop
-              // the stop where the next stretch starts; before a final walk, where you got off;
-              // from rail to a bus, the station you got off at rather than the bus stop's intersection
-              name={
-                (leg.mode === 'walk' || (leg.mode === 'bus' && RAIL_MODES.includes(legs[i - 1].mode))
-                  ? legs[i - 1].to_stop_name
-                  : leg.station_or_stop_name) ||
-                leg.station_or_stop_name ||
-                ''
-              }
-              code={
-                leg.mode === 'bus'
-                  ? leg.stop_code
-                  : leg.mode === 'walk' && legs[i - 1].mode === 'bus'
-                    ? legs[i - 1].to_stop_code
-                    : undefined
-              }
-              time={formatTime(leg.departure_time)}
-            />
-          )}
-          <Segment
-            node={leg}
-            green={greenOn}
-            parkWalk={route.is_park_walk}
-            header={i === 0 && joinStart ? timesBlock : undefined}
-            footer={i === legs.length - 1 && joinEnd ? detailsBlock : undefined}
-          />
-        </React.Fragment>
-      ))}
-      {/* ...and ends at one, unless it ends at the day's end marker: then a
-          final walk's dotted line carries on down to the marker. */}
-      {last && !toEnd && (
-        <Stop
-          name={last.to_stop_name || route.destination_location.name || 'Arrive'}
-          code={last.mode === 'bus' ? last.to_stop_code : undefined}
-          time={formatTime(route.arrival_time)}
-        />
-      )}
-
-      {!joinEnd && <Pass>{detailsBlock}</Pass>}
+        </TouchableRipple>
+      </Pass>
     </View>
+  );
+
+  // Opening unwraps the route out of the closed line (Unfold).
+  return (
+    <Unfold open={expanded} closed={closedView}>
+      <View style={styles.commute}>
+        {route.slack_minutes >= 10 && places.length > 0 && (
+          <Pass>
+            <View style={[styles.free, { backgroundColor: tokens.pale }]}>
+              <Icon source="clock-outline" size={14} color={tokens.onPale} />
+              <Text variant="bodySmall" style={{ color: tokens.onPale, flex: 1 }} numberOfLines={1}>
+                {formatDuration(route.slack_minutes)} free · {places[0].name}
+              </Text>
+              <Text variant="labelMedium" numberOfLines={1} style={[styles.tabular, { color: tokens.onPale, flexShrink: 0 }]}>
+                {places[0].detour_minutes > 1 ? `+${places[0].detour_minutes} min` : 'on your way'}
+              </Text>
+            </View>
+          </Pass>
+        )}
+
+        {!joinStart && <Pass>{timesBlock}</Pass>}
+
+        {/* A commute from an event starts at a node naming the place. From the
+            day's start there is none: its marker is that node. */}
+        {first && !fromStart && (
+          <Stop
+            name={first.station_or_stop_name || route.origin_location.name || 'Start'}
+            code={first.mode === 'bus' ? first.stop_code : undefined}
+            time={formatTime(route.departure_time)}
+          />
+        )}
+        {legs.map((leg, i) => (
+          <React.Fragment key={leg.id || i}>
+            {i > 0 && (
+              <Stop
+                // the stop where the next stretch starts; before a final walk, where you got off;
+                // from rail to a bus, the station you got off at rather than the bus stop's intersection
+                name={
+                  (leg.mode === 'walk' || (leg.mode === 'bus' && RAIL_MODES.includes(legs[i - 1].mode))
+                    ? legs[i - 1].to_stop_name
+                    : leg.station_or_stop_name) ||
+                  leg.station_or_stop_name ||
+                  ''
+                }
+                code={
+                  leg.mode === 'bus'
+                    ? leg.stop_code
+                    : leg.mode === 'walk' && legs[i - 1].mode === 'bus'
+                      ? legs[i - 1].to_stop_code
+                      : undefined
+                }
+                time={formatTime(leg.departure_time)}
+              />
+            )}
+            <Segment
+              node={leg}
+              green={greenOn}
+              parkWalk={route.is_park_walk}
+              header={i === 0 && joinStart ? timesBlock : undefined}
+              footer={i === legs.length - 1 && joinEnd ? detailsBlock : undefined}
+            />
+          </React.Fragment>
+        ))}
+        {/* ...and ends at one, unless it ends at the day's end marker: then a
+            final walk's dotted line carries on down to the marker. */}
+        {last && !toEnd && (
+          <Stop
+            name={last.to_stop_name || route.destination_location.name || 'Arrive'}
+            code={last.mode === 'bus' ? last.to_stop_code : undefined}
+            time={formatTime(route.arrival_time)}
+          />
+        )}
+
+        {!joinEnd && <Pass>{detailsBlock}</Pass>}
+      </View>
+    </Unfold>
   );
 };
 

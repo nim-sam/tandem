@@ -57,6 +57,11 @@ for abi in "${abi_list[@]}"; do
     rm -rf "$tmp"
   fi
   cp "$cache" "$out/libmotis.so"
+  # Android's seccomp filter kills a process using the old accept() call,
+  # which musl makes: switched to the equivalent accept4 (see the script).
+  if [ "$abi" = arm64-v8a ]; then
+    python3 "$ROOT/scripts/android/patch_motis.py" "$out/libmotis.so" || die "Could not adapt MOTIS for Android."
+  fi
 done
 
 # 2. The routing data, as one tar.xz the app unpacks on its first launch. The
