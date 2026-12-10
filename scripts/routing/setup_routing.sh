@@ -34,6 +34,25 @@ fetch() { # fetch <url> <file>: download, keeping the old file if the download f
   fi
 }
 
+# fetch_large <url> <file>: for big downloads (the 1.2 GB Québec map). No
+# overall time limit, only a stall check (under 10 kB/s for a minute), a
+# progress bar, and an interrupted download is resumed on the next run instead
+# of starting over.
+fetch_large() {
+  local try
+  for try in 1 2 3 4 5; do
+    if curl -fL -C - --progress-bar --speed-limit 10000 --speed-time 60 -o "$2.part" "$1"; then
+      mv "$2.part" "$2"
+      echo "  ok   $2"
+      return 0
+    fi
+    echo "  download interrupted; resuming (attempt $((try + 1)) of 5)..." >&2
+    sleep 5
+  done
+  echo "  FAIL $2 ($1): run again to resume where it stopped" >&2
+  return 1
+}
+
 if [ ! -x motis ] || [ "$(cat .motis-version 2>/dev/null)" != "$MOTIS_VERSION" ]; then
   echo "Downloading MOTIS $MOTIS_VERSION..."
   fetch "https://github.com/motis-project/motis/releases/download/$MOTIS_VERSION/motis-$TARGET.tar.bz2" motis.tar.bz2
@@ -41,8 +60,29 @@ if [ ! -x motis ] || [ "$(cat .motis-version 2>/dev/null)" != "$MOTIS_VERSION" ]
   echo "$MOTIS_VERSION" > .motis-version
 fi
 
-echo "Downloading the street map (OpenStreetMap, Montreal region)..."
-fetch "https://download.bbbike.org/osm/bbbike/Montreal/Montreal.osm.pbf" montreal.osm.pbf
+# The street map, for walking directions and address search, covers the
+# ARTM's territory (the Montreal metropolitan community, Kahnawake and
+# Saint-Jérôme): the box the app's map is held to (ARTM_BOUNDS in
+# frontend/src/components/map/style.ts) and a little more, so walks that
+# start near its edge still find their streets. It is cut out of Geofabrik's
+# Québec extract with osmium. Without osmium, BBBike's ready-made Montreal
+# extract is used; it stops short of Saint-Jérôme, Hudson, Mont-Saint-Hilaire
+# and Contrecoeur. (The map itself is drawn from online tiles, not from this.)
+EXTRACT_BBOX="-74.4,45.15,-73.05,45.97"
+if command -v osmium >/dev/null; then
+  # Kept between runs and fetched again only once it is a week old: it is
+  # large and Geofabrik serves it slowly (tens of minutes).
+  if [ -z "$(find quebec.osm.pbf -mtime -7 2>/dev/null)" ]; then
+    echo "Downloading the street map (OpenStreetMap, Québec, 1.2 GB; this is the slow part)..."
+    fetch_large "https://download.geofabrik.de/north-america/canada/quebec-latest.osm.pbf" quebec.osm.pbf
+  fi
+  echo "Cutting out the ARTM territory..."
+  osmium extract --bbox "$EXTRACT_BBOX" --strategy complete_ways --overwrite -o montreal.osm.pbf quebec.osm.pbf
+else
+  echo "Downloading the street map (OpenStreetMap, Montreal region)..."
+  echo "  (install osmium-tool to cover the whole ARTM territory instead)" >&2
+  fetch "https://download.bbbike.org/osm/bbbike/Montreal/Montreal.osm.pbf" montreal.osm.pbf
+fi
 
 # tag|url. The tag prefixes stop IDs; it must not contain "_".
 FEEDS="
@@ -118,6 +158,9 @@ geocoding: true
 YAML
 
 echo "Building routing data (a few minutes)..."
+# Map tiles from builds before the map went online: MOTIS leaves old output in
+# place, and they would be packed into the APK for nothing.
+rm -rf data/tiles
 ./motis import
 date +%F > .built
 echo "Done. 'make dev' now routes with the local engine (port $PORT)."

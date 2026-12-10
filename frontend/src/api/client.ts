@@ -16,9 +16,14 @@ import {
   CalendarSyncResult,
 } from '../types';
 
-// On a physical phone "localhost" is the phone itself. Set EXPO_PUBLIC_API_URL
-// to the laptop's LAN address, e.g. http://192.168.1.20:8080/api (see .env.example).
-const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080/api';
+// On a physical phone "localhost" is the phone itself. That is what the
+// standalone Android build wants (its backend runs on the phone); with Expo Go,
+// set EXPO_PUBLIC_API_URL to the laptop's LAN address, e.g.
+// http://192.168.1.20:8080/api (see .env.example).
+const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:8080/api';
+
+// The backend's root, for what it serves outside /api (the map's /map/ assets).
+export const API_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 

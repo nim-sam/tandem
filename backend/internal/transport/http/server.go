@@ -36,6 +36,7 @@ func NewServer(
 		mux:             http.NewServeMux(),
 	}
 	s.registerRoutes()
+	s.registerMapRoutes()
 	return s
 }
 

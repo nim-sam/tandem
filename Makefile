@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: help setup routing dev dev-web dev-android stop logs dev-backend dev-frontend dev-ml docker-up test data reset-data
+.PHONY: help setup routing apk apk-emulator dev dev-web dev-android stop logs dev-backend dev-frontend dev-ml docker-up test data reset-data
 
 LOGS := $(CURDIR)/.logs
 MOTIS_PORT ?= 8082
@@ -14,6 +14,8 @@ help:
 	@echo "  make stop         - Stop background servers left over from make dev"
 	@echo "  make logs         - Follow backend and ML agent logs"
 	@echo "  make routing      - Build the local routing engine with every Montreal-area agency, STL (Laval) included; rerun every few weeks"
+	@echo "  make apk          - Build a standalone Android APK (backend + routing engine on the phone, works offline) into dist/"
+	@echo "  make apk-emulator - Same, for the Android emulator on this computer (x86_64)"
 	@echo "  make setup        - Install dependencies for backend, frontend, and ML agent"
 	@echo "  make dev-backend  - Run Go backend locally"
 	@echo "  make dev-frontend - Run React Native frontend (Expo)"
@@ -27,6 +29,13 @@ help:
 # timetable; this builds our own MOTIS with every agency of the region.
 routing:
 	./scripts/routing/setup_routing.sh
+
+# Standalone Android app: the backend and MOTIS run on the phone. Needs make routing first.
+apk:
+	./scripts/android/build_apk.sh
+
+apk-emulator:
+	ABIS=x86_64 ./scripts/android/build_apk.sh
 
 setup:
 	@echo "Setting up backend..."
@@ -142,6 +151,7 @@ data:
 	python3 scripts/data/fetch_green_spaces.py
 	python3 scripts/data/fetch_third_places.py
 	python3 scripts/data/fetch_station_access.py
+	./scripts/data/fetch_map_assets.sh
 
 # Everything the app saves lives in one SQLite database, backend/data/app.db.
 reset-data:

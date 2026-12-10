@@ -1,0 +1,28 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'io.github.nimsam.tandem'
+version = '1.0.0'
+
+android {
+  namespace "io.github.nimsam.tandem.server"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  // Filled by scripts/android/build_apk.sh, not committed:
+  //   src/main/jniLibs/<abi>/libmotis.so, libtandem.so   the two servers
+  //   src/main/assets/routing/data.tar.xz, VERSION        MOTIS' routing data
+  // Already compressed (xz): stored as is, which also lets the app read its
+  // length for the unpacking progress bar.
+  androidResources {
+    noCompress += ['xz']
+  }
+}
+
+dependencies {
+  // Unpacks the routing data: xz shrinks it by over a third compared with zip.
+  implementation 'org.tukaani:xz:1.10'
+}

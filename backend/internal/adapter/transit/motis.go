@@ -255,6 +255,7 @@ func (p *MotisProvider) toRoute(it motisItinerary, req PlanRequest) domain.Route
 				n.Instruction = fmt.Sprintf("Toward %s, %s", tidyName(leg.Headsign), n.Instruction)
 			}
 		}
+		TrimNodeSpurs(&n)
 		nodes = append(nodes, n)
 	}
 

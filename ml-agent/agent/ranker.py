@@ -23,6 +23,9 @@ with it, we take one gradient step of pairwise logistic regression
 followed by a small decay of delta toward zero so stale habits fade and the
 explicit settings stay the anchor. With no feedback delta is zero and the
 ranking is exactly the settings-only ranking, so the cold start is sane.
+
+The standalone Android app runs a Go port of this model inside the backend
+(backend/internal/learner). Keep the two in step: same constants, same rule.
 """
 
 from __future__ import annotations

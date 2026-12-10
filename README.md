@@ -163,6 +163,30 @@ Then run `make dev` and scan the QR code with Expo Go.
 </details>
 
 <details>
+<summary><b>Standalone Android app with offline routes</b></summary>
+
+<br>
+
+`make apk` builds an APK that holds the whole stack: the app, the Go backend and the MOTIS routing engine with the region's timetables, street network and address search. Both servers run on the phone, so routes, leave times and address search need no laptop and no connection. The map's background is drawn from online tiles, so it needs a connection; offline, the trip is still drawn on a plain background.
+
+**You also need:** a JDK and the Android SDK (Android Studio installs both), `osmium-tool` so walking directions and address search cover the whole ARTM territory (`brew install osmium-tool` or `dnf install osmium-tool`), and the routing data:
+
+```bash
+make routing    # once, and again every few weeks for fresh timetables
+make apk        # dist/tandem-arm64-v8a.apk, for phones
+adb install -r dist/tandem-arm64-v8a.apk
+```
+
+`make apk-emulator` builds `dist/tandem-x86_64.apk` for the Android emulator on a PC.
+
+- **First launch** unpacks the routing data into the app's storage, which takes about a minute. Later launches start in a few seconds.
+- **Timetables are fixed at build time** and cover 120 days from `make routing`. After that, rebuild and reinstall the APK. There are no live delays offline.
+- **Still online when available:** weather (for park walks) and Google Calendar sync. Without a connection they're skipped.
+- **Ranking** runs inside the backend (`backend/internal/learner`, the same model as the Python agent), so the phone needs no Python.
+
+</details>
+
+<details>
 <summary><b>Running the services one by one, or with Docker</b></summary>
 
 <br>
@@ -188,10 +212,11 @@ docker compose up --build   # backend on :8080 and agent on :8000
 | `make dev-web` | Same, opening the app in the browser |
 | `make dev-android` | Same, opening the app in an Android emulator |
 | `make routing` | Build the local routing engine with every Montreal-area agency |
+| `make apk` | Build a standalone Android APK with offline routes (`make apk-emulator` for the emulator) |
 | `make test` | Go tests, ML agent tests and the frontend typecheck |
 | `make logs` | Follow the backend and ML agent logs |
 | `make stop` | Stop background servers left over from `make dev` |
-| `make data` | Refresh bundled data: parks, places to stop at (cafés, restaurants, libraries), step-free stations |
+| `make data` | Refresh bundled data: parks, places to stop at (cafés, restaurants, libraries), step-free stations, map renderer |
 | `make reset-data` | Delete saved events, places, settings and planned routes |
 
 ## Configuration
@@ -217,14 +242,17 @@ All settings are optional environment variables.
 │   └── internal/
 │       ├── config/              # environment variables
 │       ├── domain/              # entities: events, routes, preferences, ranking weights
+│       ├── learner/             # in-process ranking model (the Android build's ML agent)
+│       ├── mapassets/           # map renderer and label glyphs, served under /map/
 │       ├── service/             # business logic: routing, calendar, places, health, ranking
 │       ├── adapter/             # transit engine, .ics and Google Calendar, parks, weather, SQLite
 │       └── transport/http/      # HTTP server and handlers
 ├── frontend/                    # React Native app (Expo): Android, iOS, web
+│   ├── modules/tandem-server/   # Android: runs the backend and MOTIS on the phone
 │   └── src/
 │       ├── api/                 # backend client
 │       ├── screens/             # Day, Map, Places, Activity, Settings
-│       ├── components/          # CommuteCard, TripMap, dialogs
+│       ├── components/          # CommuteCard, dialogs; map/ (TripMap, map style)
 │       ├── hooks/               # location, steps, leave reminders
 │       ├── navigation/          # tab bar
 │       ├── store/               # app state
@@ -237,6 +265,7 @@ All settings are optional environment variables.
 ├── scripts/
 │   ├── routing/                 # local routing engine setup (make routing)
 │   ├── data/                    # bundled-data refresh (make data)
+│   ├── android/                 # standalone APK build (make apk)
 │   └── branding/                # icon, pattern, banner and thumbnail generators
 ├── docs/                        # architecture, API, UI concept
 │   └── images/                  # README images; screenshots/ in light and dark
@@ -257,9 +286,10 @@ Tandem is a hackathon prototype for a single user.
 - **Blur effects** (frosted cards, the blurred screen behind options) need a browser; on a phone those surfaces are translucent or nearly opaque instead.
 - **Step-free access** comes from a static station list, not live elevator outages.
 - **Live delays** appear only with the public Transitous server and are cached for 15 minutes.
+- **The Android APK** carries a fixed timetable (120 days from `make routing`) and is signed with a debug key: fine for installing directly on a phone, not for an app store.
 
 ## Data and attribution
 
 - Transit timetables: [Transitous sources](https://transitous.org/sources/) and the agencies' open data (STM, STL, RTL, REM, exo).
-- Maps, parks and places: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- Maps, parks and places: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Map tiles served by [VersaTiles](https://versatiles.org).
 - Weather: [Open-Meteo](https://open-meteo.com).

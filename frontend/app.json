@@ -13,7 +13,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#234F91"
-      }
+      },
+      "package": "io.github.nimsam.tandem"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -40,7 +41,17 @@
         {
           "locationWhenInUsePermission": "Tandem shows where you are on the map of your trip."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "useLegacyPackaging": true
+          }
+        }
       ]
-    ]
+    ],
+    "scheme": "tandem"
   }
 }

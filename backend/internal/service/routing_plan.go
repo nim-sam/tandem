@@ -200,6 +200,12 @@ func (s *RoutingService) candidates(ctx context.Context, req transit.PlanRequest
 		req.Time.Unix()/300, req.ArriveBy, req.Prefs.RequireElevator)
 
 	routes, fetchedAt, hit := s.repo.GetRoutes(key)
+	// Itineraries saved before vehicle lines were trimmed at their stops.
+	for i := range routes {
+		for j := range routes[i].Nodes {
+			transit.TrimNodeSpurs(&routes[i].Nodes[j])
+		}
+	}
 	if !hit || !isFresh(fetchedAt, req.Time) {
 		fetched, err := s.primary.Plan(ctx, req)
 		switch {

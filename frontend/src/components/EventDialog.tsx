@@ -298,36 +298,44 @@ export const EventDialog: React.FC<Props> = ({ visible, date, event, onDismiss, 
           </ScrollView>
         </Dialog.ScrollArea>
 
+        {/* Dialog.Actions clones each direct child to pass it button props, so
+            the actions are a flat array of keyed elements, not fragments
+            (React rejects those props on a Fragment). */}
         <Dialog.Actions>
-          {confirmDelete ? (
-            <>
-              <Text variant="bodyMedium" style={styles.confirm}>
-                Delete this event?
-              </Text>
-              <Button onPress={() => setConfirmDelete(false)} disabled={saving}>
-                Keep
-              </Button>
-              <Button textColor={tokens.warn} icon="trash-can-outline" onPress={remove} loading={saving} disabled={saving}>
-                Delete
-              </Button>
-            </>
-          ) : event && !editing ? (
-            <Button onPress={onDismiss}>Close</Button>
-          ) : (
-            <>
-              <Button onPress={onDismiss}>Cancel</Button>
-              <Button
-                mode="contained"
-                buttonColor={tokens.accent}
-                textColor={tokens.onAccent}
-                onPress={save}
-                loading={saving}
-                disabled={saving}
-              >
-                {event ? 'Save' : 'Add event'}
-              </Button>
-            </>
-          )}
+          {confirmDelete
+            ? [
+                <Text key="ask" variant="bodyMedium" style={styles.confirm}>
+                  Delete this event?
+                </Text>,
+                <Button key="keep" onPress={() => setConfirmDelete(false)} disabled={saving}>
+                  Keep
+                </Button>,
+                <Button key="delete" textColor={tokens.warn} icon="trash-can-outline" onPress={remove} loading={saving} disabled={saving}>
+                  Delete
+                </Button>,
+              ]
+            : event && !editing
+              ? [
+                  <Button key="close" onPress={onDismiss}>
+                    Close
+                  </Button>,
+                ]
+              : [
+                  <Button key="cancel" onPress={onDismiss}>
+                    Cancel
+                  </Button>,
+                  <Button
+                    key="save"
+                    mode="contained"
+                    buttonColor={tokens.accent}
+                    textColor={tokens.onAccent}
+                    onPress={save}
+                    loading={saving}
+                    disabled={saving}
+                  >
+                    {event ? 'Save' : 'Add event'}
+                  </Button>,
+                ]}
         </Dialog.Actions>
       </Dialog>
 

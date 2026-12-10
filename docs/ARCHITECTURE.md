@@ -76,7 +76,7 @@ unavailable during the demo, the same client works against a self-hosted MOTIS
 |---------|-------|--------|
 | Routes between events | `service/routing.go` | Live. Planned as *arrive by (event start − buffer)*, so the route's departure time **is** the time to leave. A day starts and ends at home (or at the place chosen for that date): one more commute to the first event, and one back from the last, leaving when it ends. Home is a place, not an event. Fetched itineraries and the option the user picked are saved in the database, so a planned day reopens without calling the provider (refreshed every 15 min for trips in the next 24 h, daily beyond that, never for past trips); if the provider is down the saved itinerary is used before the mock. |
 | Time-to-leave | `frontend/src/hooks/useLeaveNotifications.ts` | The app schedules **local** notifications (10 min before, and at leave time) with `expo-notifications`. No push server. Not available in a browser. |
-| Map tab | `frontend/src/screens/MapScreen.tsx`, `components/TripMap.tsx` | Leaflet in a web view. The open trip is drawn section by section from the API's geometry (walking as dots, vehicles in their line's colour with the line number), with the user's live position (`hooks/useLiveLocation.ts`, expo-location) and the steps listed under the map. OpenStreetMap public tiles: fine for a prototype, not for a released app (see below). |
+| Map tab | `frontend/src/screens/MapScreen.tsx`, `components/map/TripMap.tsx` | MapLibre in a web view. The open trip is drawn section by section from the API's geometry (walking as dots, vehicles in their line's colour with the line number), with the user's live position (`hooks/useLiveLocation.ts`, expo-location) and the steps listed under the map. Online vector tiles (see below). |
 | Current trip on the Day tab | `frontend/src/screens/DayViewScreen.tsx` | The trip under way or next to leave is opened, marked with a pointer and scrolled to; the others are closed to one line. |
 | Hold a widget for options | `frontend/src/components/WidgetOptions.tsx` | Holding an event (or the home marker) on the Day tab lifts it out of a blurred screen with its options: optimise the trip from it for nature, steps or CO2 saved (`SetCommuteGoal`), or "Finished early", which finds a café, restaurant or park nearby (`places/nearby.go`, 6,400 OpenStreetMap places with cuisine tags, no prices) or any searched address, and adds it to the day as a stop (`AddStop`). The most picked places are offered first. |
 | Green routes per trip | `routing.go` `SetCommuteGreen`, `PUT /api/routes/green` | "Optimize for Nature" in a widget's options turns green routes on or off for the trip leaving it. Turning it on first previews the greener route (`PreviewCommuteGreen`, `POST /api/routes/green/preview`) and shows what changes, including the steps it adds, before applying. The Settings switch is the default for every trip. |
@@ -99,14 +99,17 @@ unavailable during the demo, the same client works against a self-hosted MOTIS
 
 Not built: user accounts (one hardcoded user), smartwatch integrations.
 
-## Map: prototype vs. release
+## Map
 
-The map uses OpenStreetMap's public tile server, which is free with attribution
-but forbids heavy use and has no uptime guarantee. For a released app, change
-the tile URL in `TripMap.tsx` to a hosted provider (most have a free tier and
-need a key), or switch to `react-native-maps` (Google Maps on Android, Apple
-Maps on iOS; needs a Google Maps API key and a development build, and does not
-run on web).
+The map is MapLibre GL JS in a web view, drawing OpenStreetMap vector tiles
+(Shortbread schema) from VersaTiles' free public server, so **the map needs a
+connection**. Routes, times and address search do not: they come from the
+routing engine. Without a connection the trip is still drawn, on a plain
+background, with a note that the map needs one. The backend serves the
+renderer and label glyphs under `/map/` (`internal/mapassets`, refreshed by
+`scripts/data/fetch_map_assets.sh`). The style (`components/map/style.ts`)
+follows the app's colours in light and dark, and holds the view to the ARTM's
+territory.
 
 ## Coverage: why a local routing engine
 
@@ -122,3 +125,33 @@ port 8082 when it has been built and points the backend at it
 about 2 GB on disk, no live delays (the agencies' real-time feeds need API
 keys), and the timetables must be rebuilt every few weeks as agencies publish
 new ones.
+
+## Standalone Android app
+
+`make apk` (`scripts/android/build_apk.sh`) packs the whole stack into one APK,
+so the phone needs no laptop and no connection:
+
+```
+APK
+├── JavaScript app (React Native, release bundle)
+├── jniLibs/<abi>/libtandem.so   Go backend, static Linux binary
+├── jniLibs/<abi>/libmotis.so    MOTIS release binary, static Linux binary
+└── assets/routing/data.tar.xz   MOTIS data: timetables, streets, geocoder (xz)
+```
+
+The local Expo module `frontend/modules/tandem-server` (Kotlin) starts both
+servers as child processes when the app starts. Android only lets an app
+execute files from its native library directory, hence the `lib*.so` names
+and `useLegacyPackaging` (so they are extracted there). On the first launch
+after an install or update it unpacks `data.tar.xz` into the app's storage (MOTIS
+memory-maps real files), then runs MOTIS on 127.0.0.1:8082 and the backend on
+127.0.0.1:8080 with `ML_AGENT_URL=embedded`. In that mode, ranking uses
+`internal/learner`, a Go port of `ml-agent/agent/ranker.py` with the same
+tests. The app shows a startup screen (`screens/StartupScreen.tsx`) until both
+servers answer, and the module restarts a server that stops.
+
+To keep the APK small, map tiles are not shipped (the map is online, see
+above), and the data is packed with xz rather than zip, a third smaller.
+
+The servers live and die with the app's process. Weather and Google Calendar
+still go online when they can; nothing on the trip path does.

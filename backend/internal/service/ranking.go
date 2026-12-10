@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nim-sam/tandem/backend/internal/domain"
+	"github.com/nim-sam/tandem/backend/internal/learner"
 )
 
 // Ranker scores candidate routes. Scoring is always weights . features.
@@ -21,9 +22,13 @@ import (
 //
 // The agent is optional by design: if it is down, slow or returns nonsense the
 // app behaves exactly like a preferences-only planner.
+//
+// On a phone there is no agent to call: NewEmbeddedRanker runs the same
+// learner inside the backend instead.
 type Ranker struct {
 	agentURL string
 	http     *http.Client
+	local    *learner.Learner // in-process learner; when set, agentURL is unused
 
 	mu        sync.Mutex
 	downUntil time.Time // skip the agent until then after a failure
@@ -31,6 +36,11 @@ type Ranker struct {
 
 func NewRanker(agentURL string) *Ranker {
 	return &Ranker{agentURL: agentURL, http: &http.Client{Timeout: 1500 * time.Millisecond}}
+}
+
+// NewEmbeddedRanker learns in-process instead of calling the ML agent.
+func NewEmbeddedRanker(l *learner.Learner) *Ranker {
+	return &Ranker{local: l}
 }
 
 // RankResult is the outcome of scoring one set of candidates.
@@ -51,6 +61,22 @@ func (r *Ranker) Rank(ctx context.Context, userID string, prior domain.FeatureVe
 	fallback := RankResult{Weights: prior, RankedBy: "preferences", Scores: make([]float64, len(candidates))}
 	for i, c := range candidates {
 		fallback.Scores[i] = prior.Dot(c)
+	}
+	if r.local != nil {
+		vectors := make([]learner.Vector, len(candidates))
+		for i, c := range candidates {
+			vectors[i] = c
+		}
+		count := r.local.FeedbackCount(userID)
+		if count == 0 {
+			return fallback // nothing learned: the settings alone rank
+		}
+		return RankResult{
+			Scores:        r.local.Rank(userID, prior, vectors),
+			Weights:       r.local.Weights(userID, prior),
+			RankedBy:      "ml-agent",
+			FeedbackCount: count,
+		}
 	}
 
 	payload := map[string]any{"user_id": userID, "prior_weights": prior}
@@ -83,12 +109,23 @@ func (r *Ranker) Rank(ctx context.Context, userID string, prior domain.FeatureVe
 
 // Feedback tells the agent the user picked `chosen` over `rejected`.
 func (r *Ranker) Feedback(ctx context.Context, userID string, prior, chosen domain.FeatureVector, rejected []domain.FeatureVector) error {
+	if r.local != nil {
+		others := make([]learner.Vector, len(rejected))
+		for i, x := range rejected {
+			others[i] = x
+		}
+		_, err := r.local.Learn(userID, prior, chosen, others)
+		return err
+	}
 	payload := map[string]any{"user_id": userID, "prior_weights": prior, "chosen": chosen, "rejected": rejected}
 	return r.post(ctx, "/feedback", payload, nil)
 }
 
 // Available reports whether the agent answered its health check.
 func (r *Ranker) Available(ctx context.Context) bool {
+	if r.local != nil {
+		return true
+	}
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, r.agentURL+"/health", nil)
@@ -141,6 +178,9 @@ func (r *Ranker) post(ctx context.Context, path string, payload, out any) error 
 // Learned returns what the agent has learned for a user: the per-feature
 // correction to the prior weights, and how many choices it has seen.
 func (r *Ranker) Learned(ctx context.Context, userID string) (domain.FeatureVector, int, error) {
+	if r.local != nil {
+		return r.local.Delta(userID), r.local.FeedbackCount(userID), nil
+	}
 	if r.agentURL == "" {
 		return nil, 0, fmt.Errorf("ml agent unavailable")
 	}
@@ -156,6 +196,9 @@ func (r *Ranker) Learned(ctx context.Context, userID string) (domain.FeatureVect
 
 // Forget erases everything the agent learned for a user.
 func (r *Ranker) Forget(ctx context.Context, userID string) error {
+	if r.local != nil {
+		return r.local.Reset(userID)
+	}
 	if r.agentURL == "" {
 		return fmt.Errorf("ml agent unavailable")
 	}

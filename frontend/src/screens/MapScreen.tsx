@@ -4,7 +4,7 @@ import { Icon, IconButton, Snackbar, Text, TouchableRipple } from 'react-native-
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../store/AppContext';
-import { TripMap } from '../components/TripMap';
+import { TripMap } from '../components/map/TripMap';
 import { LinePill } from '../components/CommuteCard';
 import { useLiveLocation } from '../hooks/useLiveLocation';
 import { NAV_CLEARANCE, Radius, cardShadow, modeIcon, useAppTheme, useTokens } from '../theme';

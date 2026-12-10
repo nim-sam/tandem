@@ -12,6 +12,7 @@ import (
 	"github.com/nim-sam/tandem/backend/internal/adapter/transit"
 	"github.com/nim-sam/tandem/backend/internal/adapter/weather"
 	"github.com/nim-sam/tandem/backend/internal/config"
+	"github.com/nim-sam/tandem/backend/internal/learner"
 	"github.com/nim-sam/tandem/backend/internal/service"
 	httpTransport "github.com/nim-sam/tandem/backend/internal/transport/http"
 )
@@ -41,6 +42,13 @@ func main() {
 
 	// 2. Services
 	ranker := service.NewRanker(cfg.MLAgentURL)
+	if cfg.MLAgentURL == "embedded" {
+		l, err := learner.Open(cfg.WeightsPath)
+		if err != nil {
+			log.Fatalf("Could not load learned weights: %v", err)
+		}
+		ranker = service.NewEmbeddedRanker(l)
+	}
 	calendarService := service.NewCalendarService(repo, googleClient, geocoder)
 	routingService := service.NewRoutingService(primary, fallback, repo, thirdPlacesCatalog, greenSpaces, elevators, ranker)
 	placeService := service.NewPlaceService(repo)
@@ -64,7 +72,7 @@ func main() {
 	log.Printf(" Environment: %s                                  ", cfg.Environment)
 	log.Printf(" Transit provider: %s (%d green spaces loaded)", primary.Name(), greenSpaces.Len())
 	log.Printf(" Data: %s | %d third places | elevators from STM feed %s", cfg.DataPath, thirdPlacesCatalog.Len(), elevators.FeedVersion)
-	log.Printf(" ML Agent URL: %s (optional)", cfg.MLAgentURL)
+	log.Printf(" ML Agent URL: %s (optional; \"embedded\" learns in-process)", cfg.MLAgentURL)
 	log.Printf("==================================================")
 
 	if err := http.ListenAndServe(addr, server); err != nil {

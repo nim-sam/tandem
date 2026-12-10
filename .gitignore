@@ -43,7 +43,7 @@ ml-agent/data/
 backend/data/
 
 # Local routing engine: MOTIS binary, street map, timetables (make routing)
-routing/
+/routing/
 
 # Coding agent / AI tool config
 .agent/
@@ -53,3 +53,11 @@ routing/
 .gemini/
 .impeccable/
 .opencode/
+
+# Android build (make apk): generated native project, server binaries, routing data, APKs
+frontend/android/
+frontend/ios/
+frontend/modules/tandem-server/android/src/main/jniLibs/
+frontend/modules/tandem-server/android/src/main/assets/
+frontend/modules/*/android/build/
+dist/

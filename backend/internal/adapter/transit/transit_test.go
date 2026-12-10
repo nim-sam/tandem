@@ -125,3 +125,45 @@ func TestNamesAreTidied(t *testing.T) {
 		t.Errorf("lineName = %q", got)
 	}
 }
+
+func TestEncodePolylineRoundTrip(t *testing.T) {
+	pts := []Point{{45.504812, -73.577201}, {45.5, -73.58}, {45.49, -73.6}}
+	for _, prec := range []int{5, 6} {
+		got := DecodePolyline(EncodePolyline(pts, prec), prec)
+		for i := range pts {
+			if HaversineMeters(got[i].Lat, got[i].Lon, pts[i].Lat, pts[i].Lon) > 2 {
+				t.Fatalf("precision %d point %d: %v != %v", prec, i, got[i], pts[i])
+			}
+		}
+	}
+}
+
+// A line heading east along a street: x metres east of the origin.
+func east(m float64) Point { return Point{45.5, -73.6 + m/(111320*math.Cos(45.5*math.Pi/180))} }
+
+func TestTrimStopSpursCutsOvershoot(t *testing.T) {
+	// Boards at 0 m, rides to the stop at 1000 m, runs on to 1080 m and back.
+	pts := []Point{east(-60), east(0), east(500), east(990), east(1080), east(1000)}
+	got := TrimStopSpurs(pts, east(0), east(1000))
+	if n := PathMeters(got); n < 990 || n > 1010 {
+		t.Fatalf("trimmed length %.0f m, want about 1000 (%v)", n, got)
+	}
+	if d := HaversineMeters(got[len(got)-1].Lat, got[len(got)-1].Lon, east(1000).Lat, east(1000).Lon); d > 20 {
+		t.Fatalf("ends %.0f m from the stop", d)
+	}
+}
+
+func TestTrimStopSpursKeepsCleanLeg(t *testing.T) {
+	pts := []Point{east(0), east(300), east(700), east(1000)}
+	if got := TrimStopSpurs(pts, east(0), east(1000)); len(got) != len(pts) || got[0] != pts[0] || got[3] != pts[3] {
+		t.Fatalf("clean leg changed: %v", got)
+	}
+}
+
+func TestTrimStopSpursIgnoresLoopsFarFromTheEnds(t *testing.T) {
+	// Passes the alighting stop's spot early on, 2 km before the end: not a spur.
+	pts := []Point{east(0), east(1000), east(3000), east(2000), east(1000)}
+	if got := TrimStopSpurs(pts, east(0), east(1000)); len(got) != len(pts) {
+		t.Fatalf("far loop trimmed: %v", got)
+	}
+}
